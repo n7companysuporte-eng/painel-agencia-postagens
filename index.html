@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Painel da Agência</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  padding: 30px;
+}
+
+h1 { margin-bottom: 20px; }
+
+nav button {
+  padding: 10px 15px;
+  margin-right: 10px;
+  border: none;
+  cursor: pointer;
+  background: #000;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.card {
+  background: #fff;
+  padding: 20px;
+  margin-top: 20px;
+  border-radius: 8px;
+  max-width: 1100px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+input, textarea, select {
+  padding: 8px;
+  width: 100%;
+  margin: 5px 0;
+}
+
+button {
+  padding: 8px 12px;
+  cursor: pointer;
+  border: none;
+  border-radius: 4px;
+}
+
+.btn-add { background: #000; color: #fff; }
+.btn-remove { background: red; color: #fff; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+th { background: #f0f0f0; }
+
+.status-ok { color: green; font-weight: bold; }
+.status-pendente { color: orange; font-weight: bold; }
+</style>
+</head>
+
+<body>
+
+<h1>Painel da Agência</h1>
+
+<nav>
+  <button onclick="mostrarAba('clientes')">Clientes</button>
+  <button onclick="mostrarAba('postagens')">Postagens</button>
+</nav>
+
+<!-- ABA CLIENTES -->
+<div id="clientes" class="card">
+  <h2>Adicionar Cliente</h2>
+  <input id="clienteNome" placeholder="Nome do cliente">
+  <input id="clienteValor" type="number" placeholder="Valor mensal">
+  <input id="clienteEntrada" type="date">
+  <button class="btn-add" onclick="adicionarCliente()">Adicionar Cliente</button>
+
+  <h2>Lista de Clientes</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Cliente</th>
+        <th>Valor</th>
+        <th>Entrada</th>
+        <th>Ação</th>
+      </tr>
+    </thead>
+    <tbody id="listaClientes"></tbody>
+  </table>
+</div>
+
+<!-- ABA POSTAGENS -->
+<div id="postagens" class="card" style="display:none">
+  <h2>Adicionar Postagem</h2>
+
+  <select id="postCliente"></select>
+  <input id="postData" type="date">
+  <input id="postDescricao" placeholder="Descrição da postagem">
+  <input id="postLink" placeholder="Link da postagem">
+  <select id="postStatus">
+    <option value="pendente">Pendente</option>
+    <option value="feito">Feito</option>
+  </select>
+
+  <button class="btn-add" onclick="adicionarPostagem()">Adicionar Postagem</button>
+
+  <h2>Postagens Salvas</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Cliente</th>
+        <th>Data</th>
+        <th>Descrição</th>
+        <th>Link</th>
+        <th>Status</th>
+        <th>Ação</th>
+      </tr>
+    </thead>
+    <tbody id="listaPostagens"></tbody>
+  </table>
+</div>
+
+<script>
+let clientes = JSON.parse(localStorage.getItem("clientes")) || [];
+let postagens = JSON.parse(localStorage.getItem("postagens")) || [];
+
+function salvar() {
+  localStorage.setItem("clientes", JSON.stringify(clientes));
+  localStorage.setItem("postagens", JSON.stringify(postagens));
+}
+
+function mostrarAba(aba) {
+  document.getElementById("clientes").style.display = aba === "clientes" ? "block" : "none";
+  document.getElementById("postagens").style.display = aba === "postagens" ? "block" : "none";
+}
+
+function adicionarCliente() {
+  const nome = clienteNome.value;
+  const valor = clienteValor.value;
+  const entrada = clienteEntrada.value;
+
+  if (!nome || !valor || !entrada) {
+    alert("Preencha todos os campos");
+    return;
+  }
+
+  clientes.push({ nome, valor, entrada });
+  salvar();
+  renderizar();
+}
+
+function removerCliente(index) {
+  const nome = clientes[index].nome;
+  clientes.splice(index, 1);
+  postagens = postagens.filter(p => p.cliente !== nome);
+  salvar();
+  renderizar();
+}
+
+function adicionarPostagem() {
+  const cliente = postCliente.value;
+  const data = postData.value;
+  const descricao = postDescricao.value;
+  const link = postLink.value;
+  const status = postStatus.value;
+
+  if (!cliente || !data || !descricao) {
+    alert("Preencha os campos obrigatórios");
+    return;
+  }
+
+  postagens.push({ cliente, data, descricao, link, status });
+  salvar();
+  renderizar();
+}
+
+function removerPostagem(index) {
+  postagens.splice(index, 1);
+  salvar();
+  renderizar();
+}
+
+function renderizar() {
+  listaClientes.innerHTML = "";
+  postCliente.innerHTML = "<option value=''>Selecione o cliente</option>";
+
+  clientes.forEach((c, i) => {
+    listaClientes.innerHTML += `
+      <tr>
+        <td>${c.nome}</td>
+        <td>R$ ${c.valor}</td>
+        <td>${c.entrada}</td>
+        <td><button class="btn-remove" onclick="removerCliente(${i})">Remover</button></td>
+      </tr>
+    `;
+    postCliente.innerHTML += `<option value="${c.nome}">${c.nome}</option>`;
+  });
+
+  listaPostagens.innerHTML = "";
+  postagens.forEach((p, i) => {
+    listaPostagens.innerHTML += `
+      <tr>
+        <td>${p.cliente}</td>
+        <td>${p.data}</td>
+        <td>${p.descricao}</td>
+        <td><a href="${p.link}" target="_blank">Abrir</a></td>
+        <td class="${p.status === "feito" ? "status-ok" : "status-pendente"}">
+          ${p.status}
+        </td>
+        <td><button class="btn-remove" onclick="removerPostagem(${i})">Remover</button></td>
+      </tr>
+    `;
+  });
+}
+
+renderizar();
+</script>
+
+</body>
+</html>
